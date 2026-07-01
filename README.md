@@ -23,6 +23,10 @@ Based on the data collection, annotation, and quality control procedures describ
 | Training Set |   9,211 |     2,282 |  3,380 |           1,318 |    61 |   888 |    160,002 |
 |   Test Set   |     812 |       322 |     96 |             250 |     6 |   358 |     18,565 |
 
+
+## Environment
+All experiments were conducted using `Python 3.8` and `PyTorch 2.0.1`.
+
 ## How to Use Your Data
 
 To run the code with your own data, open the corresponding `settings/settings.json` file and fill in the data paths there.
