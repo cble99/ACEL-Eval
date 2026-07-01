@@ -8,7 +8,7 @@ from making_tagset import making_tagset
 
 train_dataset = nnDataset(HyperPara["trainset"])
 eval_dataset = nnDataset(HyperPara["validset"])
-print("数据集创建完成")
+print("Dataset created")
 
 train_dataset = data.DataLoader(dataset=train_dataset,
                              batch_size=HyperPara["batch_size"],
@@ -22,7 +22,7 @@ valid_dataset = data.DataLoader(dataset=eval_dataset,
                             num_workers=0,
                             collate_fn=datapad,
                             drop_last=False)
-print("数据集加载完成")
+print("Dataset loaded")
 
 
 Train(train_dataset, valid_dataset, HyperPara["epoch_len"],
@@ -30,4 +30,3 @@ Train(train_dataset, valid_dataset, HyperPara["epoch_len"],
         threshold=HyperPara["threshold"],
         pts=HyperPara["pts"],
         tasktitle=HyperPara["tasktitle"])
-

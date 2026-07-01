@@ -7,17 +7,17 @@ from transformers import BertTokenizer
 class EntityDisambiguationDataset(Dataset):
     def __init__(self, data_file, tokenizer, max_len=512):
         """
-        初始化数据集
-        参数:
-            data_file: 预处理后的数据文件路径
-            tokenizer: BERT的tokenizer
-            max_len: 最大输入序列长度
+        Initialize the dataset.
+        Args:
+            data_file: Path to the preprocessed data file.
+            tokenizer: BERT tokenizer.
+            max_len: Maximum input sequence length.
         """
         self.data_file = data_file
         self.tokenizer = tokenizer
         self.max_len = max_len
 
-        # 加载数据
+        # Load data
         with open(data_file, 'r', encoding='utf-8') as f:
             self.data = [json.loads(line.strip()) for line in f.readlines()]
 
@@ -26,7 +26,7 @@ class EntityDisambiguationDataset(Dataset):
 
     def __getitem__(self, idx):
         """
-        根据索引获取一个样本
+        Fetch one sample by index.
         """
         sample = self.data[idx]
         text = sample['text']
@@ -34,14 +34,14 @@ class EntityDisambiguationDataset(Dataset):
         entity_description = sample['entity_description']
         label = sample['label']
         start = sample['start']
-        end = sample['end'] - 1  # -1 处理结束位置
+        end = sample['end'] - 1  # Subtract 1 to convert to an inclusive end position
         mention_uni = sample['mention_uni']
         entity_id = sample['entity_id']
 
-        # 拼接文本和实体描述
+        # Concatenate the text and entity description
         text_with_entity = f"{text} {entity_description}"
 
-        # Tokenize文本与实体描述
+        # Tokenize the text and entity description
         encoding = self.tokenizer(
             text_with_entity,
             truncation=True,
@@ -50,7 +50,7 @@ class EntityDisambiguationDataset(Dataset):
             return_tensors="pt"
         )
 
-        # 获取实体的tokenized后start和end位置
+        # Get the tokenized start and end positions of the entity
         # start_position = encoding.char_to_token(start)
         # end_position = encoding.char_to_token(end)
         start_position = start + 1

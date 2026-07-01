@@ -7,7 +7,7 @@ from datetime import datetime
 settings_file = "settings/settings.json"
 settings = json.load(open(settings_file, 'r', encoding='utf-8'))
 
-# 获取当前日期时间并格式化为字符串
+# Get the current date and time as a formatted string
 current_time = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 settings['create_datetime'] = current_time
 
@@ -22,11 +22,11 @@ with open(settings_file, 'w', encoding='utf-8') as f:
 
 print("Settings loaded")
 
-# 设置设备：GPU 或 CPU
+# Set the device: GPU or CPU
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print("Device detected: ", device)
 
-# 初始化模型和数据集
+# Initialize the model and datasets
 model = EntityDisambiguationModel(settings["model_path"]).to(device)
 train_dataset = EntityDisambiguationDataset(settings["train_data_path"],
                                             tokenizer=BertTokenizer.from_pretrained(settings["model_path"]))
@@ -35,14 +35,14 @@ valid_dataset = EntityDisambiguationDataset(settings["valid_data_path"],
 test_dataset = EntityDisambiguationDataset(settings["test_data_path"],
                                            tokenizer=BertTokenizer.from_pretrained(settings["model_path"]))
 
-# 初始化数据加载器
-train_loader = DataLoader(train_dataset, batch_size=settings["batch_size"], shuffle=True)
+# Initialize data loaders
+train_loader = DataLoader(train_dataset, batch_size=settings["batch_size"], shuffle=True, worker_init_fn=settings["seed"])
 valid_loader = DataLoader(valid_dataset, batch_size=settings["batch_size"], shuffle=False)
 test_loader = DataLoader(test_dataset, batch_size=settings["batch_size"], shuffle=False)
 print("Dataset loaded")
 
-# 初始化优化器
+# Initialize the optimizer
 optimizer = optim.Adam(model.parameters(), lr=settings["learning_rate"])
 
-# 训练模型
+# Train the model
 train_model(model, train_loader, valid_loader, optimizer, device, settings["epoch_len"], settings["checkpoint_dir"], settings["task_title"], test_loader)

@@ -4,20 +4,20 @@ from torch.utils.data import DataLoader
 from tqdm import tqdm
 from transformers import BertTokenizer
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
-from torch.utils.tensorboard import SummaryWriter  # 导入 TensorBoard
+from torch.utils.tensorboard import SummaryWriter  # TensorBoard
 import os
 from collections import defaultdict
 
 
 def compute_metrics_by_mention(mention_unis, entity_ids, scores, labels):
     """
-    按 mention_uni 分组后计算实体链接任务的评估指标
+    Compute entity-linking metrics after grouping by mention_uni.
 
-    逻辑：
-    1. 对每个 mention_uni，找到预测分数最高的候选实体作为预测实体
-    2. 找到该 mention_uni 中 label==1 的候选实体作为真实实体
-    3. 比较预测 entity_id 与真实 entity_id 是否一致
-    4. 在 mention 粒度上计算 Accuracy / Precision / Recall / F1
+    Logic:
+    1. For each mention_uni, select the candidate with the highest predicted score.
+    2. Find the candidate with label == 1 as the gold entity.
+    3. Compare the predicted entity_id with the gold entity_id.
+    4. Compute Accuracy / Precision / Recall / F1 at the mention level.
     """
     grouped = defaultdict(list)
 
@@ -32,23 +32,23 @@ def compute_metrics_by_mention(mention_unis, entity_ids, scores, labels):
     y_pred = []
 
     for mention_uni, candidates in grouped.items():
-        # 真实实体：label == 1 的那个
+        # Gold entity: the one with label == 1
         gold_candidates = [c for c in candidates if c["label"] == 1]
         if len(gold_candidates) == 0:
-            # 没有正样本，跳过
+            # Skip if there is no positive sample
             continue
         if len(gold_candidates) > 1:
-            # 如果一个 mention_uni 有多个正样本，也可以选择报错
-            # 这里默认取第一个，但建议你检查数据
-            print(f"[Warning] mention_uni={mention_uni} 存在多个正样本，默认取第一个。")
+            # You may raise an error here if multiple positives are unexpected
+            # We default to the first one, but please check the data
+            print(f"[Warning] mention_uni={mention_uni} has multiple positive samples; using the first one by default.")
 
         gold_entity_id = gold_candidates[0]["entity_id"]
 
-        # 预测实体：score 最高的那个
+        # Predicted entity: the one with the highest score
         pred_candidate = max(candidates, key=lambda x: x["score"])
         pred_entity_id = pred_candidate["entity_id"]
 
-        # mention级别是否预测正确
+        # Whether the mention is predicted correctly
         y_true.append(1)
         y_pred.append(1 if pred_entity_id == gold_entity_id else 0)
 
@@ -65,8 +65,8 @@ def compute_metrics_by_mention(mention_unis, entity_ids, scores, labels):
 
 def save_predict_results(dataset, all_scores, checkpoint_dir, epoch, split_name, split_f1):
     """
-    将指定数据集的预测结果输出为 jsonl：
-    在原始数据基础上增加一个字段 scores
+    Export prediction results for the given dataset as JSONL.
+    A new field named scores is added to each original sample.
     """
     os.makedirs(checkpoint_dir, exist_ok=True)
 
@@ -78,7 +78,7 @@ def save_predict_results(dataset, all_scores, checkpoint_dir, epoch, split_name,
 
     if len(dataset.data) != len(all_scores):
         raise ValueError(
-            f"数据集样本数与预测分数数目不一致：len(dataset.data)={len(dataset.data)}, len(all_scores)={len(all_scores)}"
+            f"Dataset sample count does not match score count: len(dataset.data)={len(dataset.data)}, len(all_scores)={len(all_scores)}"
         )
 
     with open(output_path, 'w', encoding='utf-8') as f:
@@ -92,7 +92,7 @@ def save_predict_results(dataset, all_scores, checkpoint_dir, epoch, split_name,
 
 def train_one_epoch(model, train_loader, optimizer, device, writer, epoch, task_title):
     """
-    训练一轮，并按 mention 级别记录评估指标
+    Train for one epoch and record mention-level metrics.
     """
     model.train()
     total_loss = 0.0
@@ -171,10 +171,10 @@ def train_one_epoch(model, train_loader, optimizer, device, writer, epoch, task_
 
 def evaluate_split(model, data_loader, device, writer, epoch, task_title, checkpoint_dir, split_name="Eval"):
     """
-    在指定数据集上按 mention 级别评估模型，并输出每条样本的预测分数到 jsonl
+    Evaluate the model on a given split and save per-sample scores to JSONL.
 
-    参数:
-        split_name: 用于区分 Eval / Test
+    Args:
+        split_name: Used to distinguish Eval / Test.
     """
     model.eval()
 
@@ -226,7 +226,7 @@ def evaluate_split(model, data_loader, device, writer, epoch, task_title, checkp
     writer.add_scalar(f'{task_title} {split_name}/P/Epoch', precision, epoch)
     writer.add_scalar(f'{task_title} {split_name}/R/Epoch', recall, epoch)
 
-    # 保存结果
+    # Save results
     save_predict_results(
         dataset=data_loader.dataset,
         all_scores=all_scores,
@@ -241,7 +241,7 @@ def evaluate_split(model, data_loader, device, writer, epoch, task_title, checkp
 
 def save_model(model, optimizer, epoch, loss, checkpoint_dir, f1_score):
     """
-    保存模型和优化器状态
+    Save the model and optimizer states.
     """
     f1_score = round(f1_score, 4)
     checkpoint_path = os.path.join(checkpoint_dir, f"{epoch}_{f1_score}.pth")
@@ -256,7 +256,7 @@ def save_model(model, optimizer, epoch, loss, checkpoint_dir, f1_score):
 
 def load_model(model, optimizer, checkpoint_path):
     """
-    从检查点加载模型和优化器状态
+    Load the model and optimizer states from a checkpoint.
     """
     checkpoint = torch.load(checkpoint_path)
     model.load_state_dict(checkpoint['model_state_dict'])
@@ -270,7 +270,7 @@ def load_model(model, optimizer, checkpoint_path):
 def train_model(model, train_loader, valid_loader, optimizer, device, num_epochs=10,
                 checkpoint_dir='./checkpoints', task_title='', test_loader=None):
     """
-    训练整个模型，并记录 TensorBoard 日志
+    Train the full model and record TensorBoard logs.
     """
     writer = SummaryWriter(log_dir='./runs')
     prf_all = {}
@@ -296,7 +296,7 @@ def train_model(model, train_loader, valid_loader, optimizer, device, num_epochs
             "f1": train_f1
         }
 
-        # Valid
+        # Validation
         valid_accuracy, valid_precision, valid_recall, valid_f1 = evaluate_split(
             model=model,
             data_loader=valid_loader,
@@ -340,10 +340,9 @@ def train_model(model, train_loader, valid_loader, optimizer, device, num_epochs
         with open(prf_all_file, 'w', encoding='utf-8') as f:
             json.dump(prf_all, f, ensure_ascii=False, indent=4)
 
-        # 仍然只根据 Eval F1 保存最佳模型
+        # Still save the best model based on validation F1 only
         if valid_f1 > best_f1:
             best_f1 = valid_f1
             save_model(model, optimizer, epoch, train_loss, checkpoint_dir, valid_f1)
 
     writer.close()
-

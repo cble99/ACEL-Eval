@@ -22,3 +22,29 @@ Based on the data collection, annotation, and quality control procedures describ
 |:------------:|--------:|----------:|-------:|----------------:|------:|------:|-----------:|
 | Training Set |   9,211 |     2,282 |  3,380 |           1,318 |    61 |   888 |    160,002 |
 |   Test Set   |     812 |       322 |     96 |             250 |     6 |   358 |     18,565 |
+
+## How to Use Your Data
+
+To run the code with your own data, open the corresponding `settings/settings.json` file and fill in the data paths there.
+
+For example, in `named_entity_recognition/settings/settings.json`, set:
+
+```json
+{
+  "train_data_path": "/path/to/your/train_data.txt",
+  "valid_data_path": "/path/to/your/valid_data.txt",
+  "test_data_path": "/path/to/your/test_data.txt"
+}
+```
+
+In `entity_disambiguation/settings/settings.json`, set the JSONL file paths in the same way:
+
+```json
+{
+  "train_data_path": "/path/to/your/train_data.jsonl",
+  "valid_data_path": "/path/to/your/valid_data.jsonl",
+  "test_data_path": "/path/to/your/test_data.jsonl"
+}
+```
+
+After updating the paths, run the corresponding `main.py` file to start training.

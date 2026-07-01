@@ -1,0 +1,14 @@
+{
+    "task_title": "test",
+    "create_datetime": "",
+    "model_path": "SIKU-BERT/sikuroberta",
+    "train_data_path": "../data/train_data.jsonl",
+    "valid_data_path": "../data/valid_data.jsonl",
+    "test_data_path": "../data/test_data.jsonl",
+    "checkpoint_dir": "../checkpoints/",
+    "epoch_len": 20,
+    "batch_size": 16,
+    "learning_rate": 2e-5,
+    "seed": 60,
+    "note": "test"
+}

@@ -13,10 +13,10 @@ from making_tagset import making_tagset
 
 making_tagset = making_tagset(HyperPara["tags"], HyperPara["tagset_path"])
 
-TagSet = open("tags/tagset.txt", "r", encoding="utf8").read().splitlines()    # 读取标记集
-seg_pun = open("tags/segtag.txt", "r", encoding="utf8").read().splitlines()    # 读取标记集
+TagSet = open("tags/tagset.txt", "r", encoding="utf8").read().splitlines()    # Load the tag set
+seg_pun = open("tags/segtag.txt", "r", encoding="utf8").read().splitlines()    # Load the segmentation punctuation list
 
-ModelPath = HyperPara["modelpath"]    # Bert
+ModelPath = HyperPara["modelpath"]    # BERT
 
 
 TagSet = ["<PAD>", '[CLS]', '[SEP]'] + TagSet
@@ -39,7 +39,7 @@ def pad(eachli, maxsize):
     return pad_re
 
 
-# 定义数据集类
+# Define the dataset class
 class nnDataset(Dataset):
     def __init__(self, fpath):
         tokenizer = BertTokenizer.from_pretrained(ModelPath)
@@ -51,7 +51,7 @@ class nnDataset(Dataset):
 
         chas_total, tags_total = [], []
 
-        # 读取数据文件
+        # Read the data file
         paragraphs = open(fpath, "r", encoding="utf8").read().strip().replace("\r", "").split("\n\n")
 
         # for paragraph in tqdm(paragraphs, desc="Dataset making: paragraphs"):
@@ -124,13 +124,13 @@ def datapad(batch):
         tids.append(padeach[3])
         masks.append(padeach[4])
 
-    max_len = max([len(each) for each in toks])    # 获取最大长度
-    toks = pad(toks, max_len)    # 填充数据
-    tids = pad(tids, max_len)    # 填充数据
-    toks = torch.LongTensor(toks)    # 转成LongTensor
-    tids = torch.LongTensor(tids)    # 转成LongTensor
-    masks = pad(masks, max_len)    # 填充数据
-    masks = torch.ByteTensor(masks)    # 转成LongTensor
+    max_len = max([len(each) for each in toks])    # Get the maximum sequence length
+    toks = pad(toks, max_len)    # Pad the sequences
+    tids = pad(tids, max_len)    # Pad the sequences
+    toks = torch.LongTensor(toks)    # Convert to LongTensor
+    tids = torch.LongTensor(tids)    # Convert to LongTensor
+    masks = pad(masks, max_len)    # Pad the sequences
+    masks = torch.ByteTensor(masks)    # Convert to ByteTensor
 
     return chas, toks, tags, tids, masks
 
@@ -142,7 +142,7 @@ if __name__ == "__main__":
     # epoch = 12
     # pts = "../checkpoints/"
     #
-    # 加载训练集和测试集
+    # Load the training and test datasets
     start_time = time.time()
     train_dataset = nnDataset(trainset)
     valid_dataset = nnDataset(validset)

@@ -9,7 +9,7 @@ def safeDivid(a, b):
         return a / b
 
 
-# 计算PRF
+# Compute PRF
 def getPRF_NoFine(inputs, outputs):
     machine_correct = 0
     for i_in, j_out in zip(inputs, outputs):
@@ -20,9 +20,9 @@ def getPRF_NoFine(inputs, outputs):
     human_len = len(inputs_new)
     machine_len = len(outputs_new)
 
-    precision = safeDivid(machine_correct, machine_len)              # 正确率
-    recall = safeDivid(machine_correct, human_len)                   # 召回率
-    f1 = safeDivid(2 * precision * recall,  (precision + recall))    # F1值
+    precision = safeDivid(machine_correct, machine_len)              # Precision
+    recall = safeDivid(machine_correct, human_len)                   # Recall
+    f1 = safeDivid(2 * precision * recall,  (precision + recall))    # F1 score
 
     return precision, recall, f1
 
@@ -74,11 +74,11 @@ def getPRF_Fine(inputs, outputs, base):
         if ele in machine_tag_rec:
             machine_correct[ele.split("-")[-1]] += 1
 
-    # # 三个条件, 假如1-2人工对
-    # # 1 1必须为相同
-    # # 2 1-2直接不能有B
-    # # 3 2是i
-    # # 4 2后面B之前不再有I
+    # # Three conditions, assuming 1-2 is the gold alignment
+    # # 1: The first item must match
+    # # 2: There must be no B between 1 and 2
+    # # 3: 2 is i
+    # # 4: There is no I after 2 and before the next B
     #
     # tag_temp = ""
     # start = 0
@@ -88,7 +88,7 @@ def getPRF_Fine(inputs, outputs, base):
     #     human_pos = human.split("-")[0]
     #     human_tag = human.split("-")[-1]
     #     if human_pos == "B":
-    #         # 结束
+    #         # End
     #         if end != 0:
     #             condi1 = inputs[i] == outputs[i]
     #             condi2 = "B" not in [ele[0] for ele in inputs[start:end+1]]
@@ -101,7 +101,7 @@ def getPRF_Fine(inputs, outputs, base):
     #             if condi1 and condi2 and condi3 and condi4:
     #                 machine_correct[tag_temp] += 1
     #
-    #         # 新的开始
+    #         # Start a new span
     #         start = i
     #         tag_temp = human_tag
     #     if human_pos == "I":
@@ -131,7 +131,7 @@ def getPRF(inputs, outputs, fine=False, basetags=None):
         return getPRF_NoFine(inputs, outputs)
 
 
-# 从文本中计算PRF
+# Compute PRF from a text file
 def getPRF_file(filepath):
     human = []
     machine = []

@@ -10,7 +10,7 @@ import os
 os.environ["CUDA_LAUNCH_BLOCKING"] = "1"
 
 
-# 根据设备指定device
+# Select the device based on availability
 if torch.cuda.is_available():
     device = "cuda"  # GPU
 elif torch.backends.mps.is_available():
@@ -24,24 +24,24 @@ print(device)
 
 
 class nnModel(nn.Module):
-    # bert-bilstm-crf
+    # BERT-BiLSTM-CRF
     def __init__(self, hidden_dim=150):
         super(nnModel, self).__init__()
         self.tag_to_ix = Tag2Tid
         self.tagset_size = len(self.tag_to_ix)
         self.device = device
 
-        # bert
+        # BERT encoder
         self.bert1 = BertModel.from_pretrained(ModelPath)
 
-        # bilstm
+        # BiLSTM
         hidden_dim = HyperPara["hidden_dim"]
         self.hidden_dim = hidden_dim
         self.bilstm = nn.LSTM(bidirectional=True, num_layers=3, input_size=768, hidden_size=hidden_dim // 2,
                               batch_first=True, dropout=0.5)
         self.fc = nn.Linear(hidden_dim, self.tagset_size)
 
-        # crf
+        # CRF
         self.start_label_id = self.tag_to_ix['[CLS]']
         self.end_label_id = self.tag_to_ix['[SEP]']
         self.crf = crf.CRF(self.tagset_size, self.start_label_id, self.end_label_id, self.device)
