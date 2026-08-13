@@ -5,29 +5,28 @@ from transformers import BertModel
 
 class EntityDisambiguationModel(nn.Module):
     """
-    BERT-based binary classification model for entity disambiguation
+    BERT-based binary classification model for entity disambiguation.
 
     Inputs:
-        1. BERT input formed by concatenating the short text and the candidate entity description
-        2. Start / end positions of the candidate entity in the input sequence
+        1. BERT input formed by concatenating the short text and candidate entity description.
+        2. Start / end positions of the candidate entity in the input sequence.
 
     Output:
-        Probability score that the candidate entity is the correct entity
+        Probability score that the candidate entity is the correct entity.
     """
 
     def __init__(self, bert_model_name="bert-base-chinese", dropout_prob=0.1):
         super(EntityDisambiguationModel, self).__init__()
 
-        # Pretrained BERT encoder
+        # Pretrained BERT encoder.
         self.bert = BertModel.from_pretrained(bert_model_name)
         hidden_size = self.bert.config.hidden_size
 
-        # Dropout to reduce overfitting
+        # Dropout to reduce overfitting.
         self.dropout = nn.Dropout(dropout_prob)
 
-        # Classification head:
-        # The input is [CLS] vector + start vector + end vector
-        # So the dimension is hidden_size * 3
+        # Classification head.
+        # The input is [CLS] vector + start vector + end vector, so the dimension is hidden_size * 3.
         self.classifier = nn.Sequential(
             nn.Linear(hidden_size * 3, hidden_size),
             nn.ReLU(),
@@ -35,7 +34,7 @@ class EntityDisambiguationModel(nn.Module):
             nn.Linear(hidden_size, 1)
         )
 
-        # Binary probability output
+        # Binary probability output.
         self.sigmoid = nn.Sigmoid()
 
     def forward(
@@ -45,7 +44,7 @@ class EntityDisambiguationModel(nn.Module):
             token_type_ids=None,
             start_positions=None,
             end_positions=None,
-            labels=None  # Optional labels for loss computation during training
+            labels=None  # Optional labels for loss computation during training.
     ):
         """
         Args:
@@ -59,7 +58,7 @@ class EntityDisambiguationModel(nn.Module):
             probs: [batch_size]
         """
 
-        # BERT encoding output
+        # BERT encoding output.
         outputs = self.bert(
             input_ids=input_ids,
             attention_mask=attention_mask,
@@ -72,7 +71,7 @@ class EntityDisambiguationModel(nn.Module):
         # CLS vector: [batch_size, hidden_size]
         cls_output = sequence_output[:, 0, :]
 
-        # Build batch indices first so we can extract each sample's start/end vectors
+        # Build batch indices to extract each sample's start/end vectors.
         batch_size = input_ids.size(0)
         batch_indices = torch.arange(batch_size, device=input_ids.device)
 
@@ -93,14 +92,14 @@ class EntityDisambiguationModel(nn.Module):
         logits = self.classifier(combined_output)
 
         # Apply sigmoid to obtain probabilities: probs = [batch_size]
-        probs = self.sigmoid(logits).squeeze(-1)  # Squeeze the extra dimension
+        probs = self.sigmoid(logits).squeeze(-1)  # Squeeze the extra dimension.
 
-        # If labels are provided, compute the training loss
+        # If labels are provided, compute the training loss.
         if labels is not None:
-            # Use binary cross-entropy loss
+            # Use binary cross-entropy loss.
             loss_fn = nn.BCELoss()
-            loss = loss_fn(probs, labels.float())  # Convert labels to float
-            return loss  # Return the loss
+            loss = loss_fn(probs, labels.float())  # Convert labels to float.
+            return loss  # Return the loss.
         else:
-            # Otherwise, return the probability scores for inference
+            # Otherwise, return the probability scores for inference.
             return probs

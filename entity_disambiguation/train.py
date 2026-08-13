@@ -1,12 +1,20 @@
 import json
+import random
+
+import numpy as np
 import torch
+import torch.optim as optim
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 from transformers import BertTokenizer
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
-from torch.utils.tensorboard import SummaryWriter  # TensorBoard
+from torch.utils.tensorboard import SummaryWriter  # TensorBoard logging.
 import os
 from collections import defaultdict
+
+# Import the custom dataset and model implementations.
+from dataset import EntityDisambiguationDataset
+from model import EntityDisambiguationModel
 
 
 def compute_metrics_by_mention(mention_unis, entity_ids, scores, labels):
@@ -14,8 +22,8 @@ def compute_metrics_by_mention(mention_unis, entity_ids, scores, labels):
     Compute entity-linking metrics after grouping by mention_uni.
 
     Logic:
-    1. For each mention_uni, select the candidate with the highest predicted score.
-    2. Find the candidate with label == 1 as the gold entity.
+    1. For each mention_uni, select the candidate with the highest score.
+    2. Use the candidate with label == 1 as the gold entity.
     3. Compare the predicted entity_id with the gold entity_id.
     4. Compute Accuracy / Precision / Recall / F1 at the mention level.
     """
@@ -32,23 +40,22 @@ def compute_metrics_by_mention(mention_unis, entity_ids, scores, labels):
     y_pred = []
 
     for mention_uni, candidates in grouped.items():
-        # Gold entity: the one with label == 1
+        # Gold entity: the candidate with label == 1.
         gold_candidates = [c for c in candidates if c["label"] == 1]
         if len(gold_candidates) == 0:
-            # Skip if there is no positive sample
+            # Skip mentions without a positive sample.
             continue
         if len(gold_candidates) > 1:
-            # You may raise an error here if multiple positives are unexpected
-            # We default to the first one, but please check the data
+            # If multiple positives exist, keep the first one by default.
             print(f"[Warning] mention_uni={mention_uni} has multiple positive samples; using the first one by default.")
 
         gold_entity_id = gold_candidates[0]["entity_id"]
 
-        # Predicted entity: the one with the highest score
+        # Predicted entity: the candidate with the highest score.
         pred_candidate = max(candidates, key=lambda x: x["score"])
         pred_entity_id = pred_candidate["entity_id"]
 
-        # Whether the mention is predicted correctly
+        # Mention-level correctness.
         y_true.append(1)
         y_pred.append(1 if pred_entity_id == gold_entity_id else 0)
 
@@ -65,8 +72,8 @@ def compute_metrics_by_mention(mention_unis, entity_ids, scores, labels):
 
 def save_predict_results(dataset, all_scores, checkpoint_dir, epoch, split_name, split_f1):
     """
-    Export prediction results for the given dataset as JSONL.
-    A new field named scores is added to each original sample.
+    Export predictions for the given dataset as JSONL.
+    A new field named scores is appended to each original sample.
     """
     os.makedirs(checkpoint_dir, exist_ok=True)
 
@@ -171,7 +178,7 @@ def train_one_epoch(model, train_loader, optimizer, device, writer, epoch, task_
 
 def evaluate_split(model, data_loader, device, writer, epoch, task_title, checkpoint_dir, split_name="Eval"):
     """
-    Evaluate the model on a given split and save per-sample scores to JSONL.
+    Evaluate the model on a given split and write per-sample scores to JSONL.
 
     Args:
         split_name: Used to distinguish Eval / Test.
@@ -220,13 +227,13 @@ def evaluate_split(model, data_loader, device, writer, epoch, task_title, checkp
         all_labels
     )
 
-    # TensorBoard
+    # TensorBoard logging.
     writer.add_scalar(f'{task_title} {split_name}/F1/Epoch', f1, epoch)
     writer.add_scalar(f'{task_title} {split_name}/ACC/Epoch', accuracy, epoch)
     writer.add_scalar(f'{task_title} {split_name}/P/Epoch', precision, epoch)
     writer.add_scalar(f'{task_title} {split_name}/R/Epoch', recall, epoch)
 
-    # Save results
+    # Save the prediction results.
     save_predict_results(
         dataset=data_loader.dataset,
         all_scores=all_scores,
@@ -272,6 +279,7 @@ def train_model(model, train_loader, valid_loader, optimizer, device, num_epochs
     """
     Train the full model and record TensorBoard logs.
     """
+
     writer = SummaryWriter(log_dir='./runs')
     prf_all = {}
     prf_all_file = os.path.join(checkpoint_dir, '_prf_all.json')
@@ -296,7 +304,7 @@ def train_model(model, train_loader, valid_loader, optimizer, device, num_epochs
             "f1": train_f1
         }
 
-        # Validation
+        # Validation split.
         valid_accuracy, valid_precision, valid_recall, valid_f1 = evaluate_split(
             model=model,
             data_loader=valid_loader,
@@ -316,7 +324,7 @@ def train_model(model, train_loader, valid_loader, optimizer, device, num_epochs
             "f1": valid_f1
         }
 
-        # Test
+        # Test split is logged only for monitoring; the best checkpoint is still selected by validation F1.
         if test_loader is not None:
             test_accuracy, test_precision, test_recall, test_f1 = evaluate_split(
                 model=model,
@@ -340,7 +348,7 @@ def train_model(model, train_loader, valid_loader, optimizer, device, num_epochs
         with open(prf_all_file, 'w', encoding='utf-8') as f:
             json.dump(prf_all, f, ensure_ascii=False, indent=4)
 
-        # Still save the best model based on validation F1 only
+        # Keep the best model based on validation F1 only.
         if valid_f1 > best_f1:
             best_f1 = valid_f1
             save_model(model, optimizer, epoch, train_loss, checkpoint_dir, valid_f1)

@@ -9,6 +9,6 @@
     "epoch_len": 20,
     "batch_size": 16,
     "learning_rate": 2e-5,
-    "seed": 60,
+    "seed": 42,
     "note": "test"
 }

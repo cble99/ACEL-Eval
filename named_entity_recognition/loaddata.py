@@ -1,6 +1,3 @@
-
-
-
 from hyper_para import *
 import time
 import torch
@@ -9,14 +6,11 @@ from transformers import BertTokenizer
 from torch.utils import data
 import json
 from tqdm import tqdm
-from making_tagset import making_tagset
 
-making_tagset = making_tagset(HyperPara["tags"], HyperPara["tagset_path"])
+TagSet = open("tags/tagset.txt", "r", encoding="utf8").read().splitlines()    # Load the tag set.
+seg_pun = open("tags/segtag.txt", "r", encoding="utf8").read().splitlines()    # Load the segmentation punctuation list.
 
-TagSet = open("tags/tagset.txt", "r", encoding="utf8").read().splitlines()    # Load the tag set
-seg_pun = open("tags/segtag.txt", "r", encoding="utf8").read().splitlines()    # Load the segmentation punctuation list
-
-ModelPath = HyperPara["modelpath"]    # BERT
+ModelPath = HyperPara["model_path"]    # Bert
 
 
 TagSet = ["<PAD>", '[CLS]', '[SEP]'] + TagSet
@@ -30,7 +24,6 @@ for tid, tag in enumerate(TagSet):
 
 def pad(eachli, maxsize):
     pad_re = []
-    # print("eachli:", eachli)
     for eachli_li in eachli:
         padlen = maxsize - len(eachli_li)
         padlen = maxsize - len(eachli_li)
@@ -39,22 +32,20 @@ def pad(eachli, maxsize):
     return pad_re
 
 
-# Define the dataset class
+# Dataset definition.
 class nnDataset(Dataset):
     def __init__(self, fpath):
         tokenizer = BertTokenizer.from_pretrained(ModelPath)
         self.tokenizer = tokenizer
-        # tokenizer2 = BertTokenizer.from_pretrained(ModelPath2)
-        # self.tokenizer2 = tokenizer2
         max_len = 510
         self.max_len = max_len
 
         chas_total, tags_total = [], []
 
-        # Read the data file
+        # Read the raw dataset file.
         paragraphs = open(fpath, "r", encoding="utf8").read().strip().replace("\r", "").split("\n\n")
 
-        # for paragraph in tqdm(paragraphs, desc="Dataset making: paragraphs"):
+        # Iterate through each paragraph and split it into character-tag pairs.
         for paragraph in paragraphs:
             try:
                 cha_li = [line.split("\t")[0] for line in paragraph.splitlines()]
@@ -90,7 +81,7 @@ class nnDataset(Dataset):
         tags = ["[CLS]"] + self.tags_total[idx] + ["[SEP]"]
         tokens = []
 
-        # for char in tqdm(chas, desc="Dataset making: paragraphs"):
+        # Convert each character to token ids.
         for char in chas:
             token = self.tokenizer.tokenize(char) if char not in ("[CLS]", "[SEP]", "<PAD>") else char
             token = self.tokenizer.convert_tokens_to_ids(token)
@@ -124,35 +115,12 @@ def datapad(batch):
         tids.append(padeach[3])
         masks.append(padeach[4])
 
-    max_len = max([len(each) for each in toks])    # Get the maximum sequence length
-    toks = pad(toks, max_len)    # Pad the sequences
-    tids = pad(tids, max_len)    # Pad the sequences
-    toks = torch.LongTensor(toks)    # Convert to LongTensor
-    tids = torch.LongTensor(tids)    # Convert to LongTensor
-    masks = pad(masks, max_len)    # Pad the sequences
-    masks = torch.ByteTensor(masks)    # Convert to ByteTensor
+    max_len = max([len(each) for each in toks])    # Get the maximum sequence length.
+    toks = pad(toks, max_len)    # Pad token ids.
+    tids = pad(tids, max_len)    # Pad tag ids.
+    toks = torch.LongTensor(toks)    # Convert to LongTensor.
+    tids = torch.LongTensor(tids)    # Convert to LongTensor.
+    masks = pad(masks, max_len)    # Pad attention masks.
+    masks = torch.ByteTensor(masks)    # Convert to ByteTensor.
 
     return chas, toks, tags, tids, masks
-
-
-if __name__ == "__main__":
-    trainset = "../dataset/train_dataset1.txt"
-    validset = "../dataset/test_dataset1.txt"
-    batch_size = 16
-    # epoch = 12
-    # pts = "../checkpoints/"
-    #
-    # Load the training and test datasets
-    start_time = time.time()
-    train_dataset = nnDataset(trainset)
-    valid_dataset = nnDataset(validset)
-
-    end_time = time.time()
-    print(end_time - start_time)
-    #
-    train_dataset = data.DataLoader(dataset=validset,
-                                    batch_size=batch_size,
-                                    shuffle=False,
-                                    num_workers=24, drop_last=False)
-    #
-    ok = 1

@@ -5,4 +5,4 @@ HyperPara = json.loads(hypertemp)
 
 
 def HyperSave():
-    open(HyperPara["pts"] + "/settings.json", "w", encoding="utf-8").write(json.dumps(HyperPara, indent=4, ensure_ascii=False))
+    open(HyperPara["checkpoint_dir"] + "/settings.json", "w", encoding="utf-8").write(json.dumps(HyperPara, indent=4, ensure_ascii=False))

@@ -1,4 +1,3 @@
-
 from hyper_para import *
 import torch
 import torch.nn as nn
@@ -10,7 +9,8 @@ import os
 os.environ["CUDA_LAUNCH_BLOCKING"] = "1"
 
 
-# Select the device based on availability
+
+# Select the device based on availability.
 if torch.cuda.is_available():
     device = "cuda"  # GPU
 elif torch.backends.mps.is_available():
@@ -18,30 +18,28 @@ elif torch.backends.mps.is_available():
 else:
     device = "cpu"  # CPU
 
-# device = "cpu"
-
 print(device)
 
 
 class nnModel(nn.Module):
-    # BERT-BiLSTM-CRF
+    # bert-bilstm-crf
     def __init__(self, hidden_dim=150):
         super(nnModel, self).__init__()
         self.tag_to_ix = Tag2Tid
         self.tagset_size = len(self.tag_to_ix)
         self.device = device
 
-        # BERT encoder
+        # bert
         self.bert1 = BertModel.from_pretrained(ModelPath)
 
-        # BiLSTM
+        # bilstm
         hidden_dim = HyperPara["hidden_dim"]
         self.hidden_dim = hidden_dim
         self.bilstm = nn.LSTM(bidirectional=True, num_layers=3, input_size=768, hidden_size=hidden_dim // 2,
                               batch_first=True, dropout=0.5)
         self.fc = nn.Linear(hidden_dim, self.tagset_size)
 
-        # CRF
+        # crf
         self.start_label_id = self.tag_to_ix['[CLS]']
         self.end_label_id = self.tag_to_ix['[SEP]']
         self.crf = crf.CRF(self.tagset_size, self.start_label_id, self.end_label_id, self.device)

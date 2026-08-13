@@ -1,4 +1,3 @@
-
 from platform import machine
 
 
@@ -9,7 +8,7 @@ def safeDivid(a, b):
         return a / b
 
 
-# Compute PRF
+# Compute PRF.
 def getPRF_NoFine(inputs, outputs):
     machine_correct = 0
     for i_in, j_out in zip(inputs, outputs):
@@ -28,7 +27,7 @@ def getPRF_NoFine(inputs, outputs):
 
 
 def getPRF_Fine(inputs, outputs, base):
-    # base = ['P', 'L', 'F', 'B']
+    # Base entity categories.
     machine_correct, human_len, machine_len = {}, {}, {}
     for _each in base:
         machine_correct[_each] = 0
@@ -74,39 +73,6 @@ def getPRF_Fine(inputs, outputs, base):
         if ele in machine_tag_rec:
             machine_correct[ele.split("-")[-1]] += 1
 
-    # # Three conditions, assuming 1-2 is the gold alignment
-    # # 1: The first item must match
-    # # 2: There must be no B between 1 and 2
-    # # 3: 2 is i
-    # # 4: There is no I after 2 and before the next B
-    #
-    # tag_temp = ""
-    # start = 0
-    # end = 0
-    # for i in range(len(inputs)):
-    #     human = inputs[i]
-    #     human_pos = human.split("-")[0]
-    #     human_tag = human.split("-")[-1]
-    #     if human_pos == "B":
-    #         # End
-    #         if end != 0:
-    #             condi1 = inputs[i] == outputs[i]
-    #             condi2 = "B" not in [ele[0] for ele in inputs[start:end+1]]
-    #             condi3 = outputs[i].split("-")[0] == "I"
-    #             after = [ele[0] for ele in inputs[i+1:]]
-    #             try:
-    #                 condi4 = "I" not in after[:after.index("B")]
-    #             except:
-    #                 condi4 = "I" not in after
-    #             if condi1 and condi2 and condi3 and condi4:
-    #                 machine_correct[tag_temp] += 1
-    #
-    #         # Start a new span
-    #         start = i
-    #         tag_temp = human_tag
-    #     if human_pos == "I":
-    #         end = i
-
     _result = {}
     for _each in base:
         _result[_each] = {}
@@ -131,7 +97,7 @@ def getPRF(inputs, outputs, fine=False, basetags=None):
         return getPRF_NoFine(inputs, outputs)
 
 
-# Compute PRF from a text file
+# Compute PRF from a text file.
 def getPRF_file(filepath):
     human = []
     machine = []

@@ -1,4 +1,3 @@
-
 import json
 import torch
 from torch.utils.data import Dataset
@@ -17,7 +16,7 @@ class EntityDisambiguationDataset(Dataset):
         self.tokenizer = tokenizer
         self.max_len = max_len
 
-        # Load data
+        # Load the data.
         with open(data_file, 'r', encoding='utf-8') as f:
             self.data = [json.loads(line.strip()) for line in f.readlines()]
 
@@ -34,14 +33,14 @@ class EntityDisambiguationDataset(Dataset):
         entity_description = sample['entity_description']
         label = sample['label']
         start = sample['start']
-        end = sample['end'] - 1  # Subtract 1 to convert to an inclusive end position
+        end = sample['end'] - 1  # Convert the end offset to an inclusive index.
         mention_uni = sample['mention_uni']
         entity_id = sample['entity_id']
 
-        # Concatenate the text and entity description
+        # Concatenate the text and entity description.
         text_with_entity = f"{text} {entity_description}"
 
-        # Tokenize the text and entity description
+        # Tokenize the concatenated text and entity description.
         encoding = self.tokenizer(
             text_with_entity,
             truncation=True,
@@ -50,9 +49,7 @@ class EntityDisambiguationDataset(Dataset):
             return_tensors="pt"
         )
 
-        # Get the tokenized start and end positions of the entity
-        # start_position = encoding.char_to_token(start)
-        # end_position = encoding.char_to_token(end)
+        # Compute the tokenized start and end positions of the entity.
         start_position = start + 1
         end_position = end + 1
 
